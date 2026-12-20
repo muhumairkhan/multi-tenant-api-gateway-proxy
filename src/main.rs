@@ -25,16 +25,11 @@ struct CreateUser {
 
 #[tokio::main(flavor = "multi_thread")]
 async fn main() {
-
     let config = AppConfig::from_env();
-    println!("{:?}", config);
-
-    let url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| String::from("postgres://postgres:pass@localhost:5433/social"));
 
     let db = PgPoolOptions::new()
         .max_connections(15)
-        .connect(&url)
+        .connect(&config.database_url)
         .await
         .unwrap();
 
@@ -55,7 +50,7 @@ async fn main() {
         .route("/user", post(create_user))
         .with_state(db);
 
-    let tcp = tokio::net::TcpListener::bind("127.0.0.2:9090")
+    let tcp = tokio::net::TcpListener::bind((config.host.as_str(), config.port))
         .await
         .unwrap();
 
