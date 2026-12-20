@@ -1,7 +1,7 @@
 [package]
-name = "axum-user-crud"
+name = "api-proxy"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 axum = "0.8"
@@ -14,3 +14,4 @@ validator = { version = "0.20", features = ["derive"] }
 tower-sessions = "0.15"
 tower-sessions-sqlx-store = { version = "0.15", features = ["postgres"] }
 time = "0.3"
+dotenvy = "0.15.7"

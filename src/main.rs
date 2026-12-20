@@ -1,13 +1,14 @@
+mod config;
+
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
-use serde_json;
 use sqlx::postgres::PgPoolOptions;
-use sqlx::{PgPool, Pool};
+use sqlx::{PgPool};
 use uuid::Uuid;
+use config::AppConfig;
 
 #[derive(Serialize, Debug, sqlx::FromRow)]
 struct User {
@@ -24,6 +25,10 @@ struct CreateUser {
 
 #[tokio::main(flavor = "multi_thread")]
 async fn main() {
+
+    let config = AppConfig::from_env();
+    println!("{:?}", config);
+
     let url = std::env::var("DATABASE_URL")
         .unwrap_or_else(|_| String::from("postgres://postgres:pass@localhost:5433/social"));
 
@@ -32,8 +37,6 @@ async fn main() {
         .connect(&url)
         .await
         .unwrap();
-
-
 
     // create session_store
 
