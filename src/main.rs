@@ -1,6 +1,13 @@
 mod config;
+mod errors;
+mod state;
 
+use std::os::linux::raw::stat;
+
+use crate::errors::GatewayError;
+use crate::state::AppState;
 use axum::Router;
+use axum::extract::State;
 use axum::routing::{get, post};
 use config::AppConfig;
 use sqlx::postgres::PgPoolOptions;
@@ -17,9 +24,11 @@ async fn main() {
         .unwrap();
     sqlx::migrate!("./migrations/").run(&pool).await.unwrap();
 
+    let state = AppState::new(pool);
+
     let app = Router::new()
-        .route("/api/user", get(handle_user))
-        .with_state(pool);
+        .route("/health", get(check_health))
+        .with_state(state);
 
     let listener = TcpListener::bind((config.host.as_str(), config.port))
         .await
@@ -30,6 +39,8 @@ async fn main() {
     println!("DB ready!");
 }
 
-async fn handle_user() {
-    println!("Handle user api");
+async fn check_health(State(state): State<AppState>) -> Result<&'static str, GatewayError> {
+    sqlx::query("SELECT 1").execute(&state.db).await?;
+
+    Ok("ok")
 }
