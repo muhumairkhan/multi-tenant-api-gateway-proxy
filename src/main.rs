@@ -1,8 +1,7 @@
 mod config;
 mod errors;
 mod state;
-
-use std::os::linux::raw::stat;
+mod auth;
 
 use crate::errors::GatewayError;
 use crate::state::AppState;
