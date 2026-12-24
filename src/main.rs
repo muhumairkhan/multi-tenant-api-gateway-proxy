@@ -1,11 +1,13 @@
 mod auth;
 mod config;
 mod errors;
+mod proxy;
 mod state;
 
 use crate::auth::Tenant;
 use crate::errors::GatewayError;
 use crate::state::AppState;
+use crate::proxy::proxy_handler;
 use axum::Extension;
 use axum::Json;
 use axum::Router;
@@ -32,7 +34,7 @@ async fn main() {
 
     let protected =
         Router::new()
-            .route("/user", any(handle_user))
+            .route("/user", any(proxy_handler))
             .layer(axum::middleware::from_fn_with_state(
                 state.clone(),
                 auth::require_api_key,
@@ -50,10 +52,6 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 
     println!("DB ready!");
-}
-
-async fn handle_user(Extension(tenant): Extension<Tenant>) -> Response {
-    (StatusCode::OK, Json(tenant)).into_response()
 }
 
 async fn check_health(State(state): State<AppState>) -> Result<&'static str, GatewayError> {
