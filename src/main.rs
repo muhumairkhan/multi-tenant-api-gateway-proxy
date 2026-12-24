@@ -1,7 +1,7 @@
+mod auth;
 mod config;
 mod errors;
 mod state;
-mod auth;
 
 use crate::errors::GatewayError;
 use crate::state::AppState;
