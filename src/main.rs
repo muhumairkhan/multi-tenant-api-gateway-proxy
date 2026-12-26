@@ -6,8 +6,8 @@ mod state;
 
 use crate::auth::Tenant;
 use crate::errors::GatewayError;
-use crate::state::AppState;
 use crate::proxy::proxy_handler;
+use crate::state::AppState;
 use axum::Extension;
 use axum::Json;
 use axum::Router;
@@ -32,13 +32,12 @@ async fn main() {
 
     let state = AppState::new(pool);
 
-    let protected =
-        Router::new()
-            .route("/user", any(proxy_handler))
-            .layer(axum::middleware::from_fn_with_state(
-                state.clone(),
-                auth::require_api_key,
-            ));
+    let protected = Router::new()
+        .route("/api/users/{id}", any(proxy_handler))
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_api_key,
+        ));
 
     let app = Router::new()
         .route("/health", get(check_health))

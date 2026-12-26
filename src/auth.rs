@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Request, State},
+    extract::{Path, Request, State},
     middleware::Next,
 };
 use serde::{Deserialize, Serialize};
@@ -15,9 +15,11 @@ use crate::state::AppState;
 
 pub async fn require_api_key(
     State(state): State<AppState>,
+    Path(id): Path<i32>,
     mut req: Request,
     next: Next,
 ) -> Result<axum::response::Response, &'static str> {
+    println!("id: {:?}", id);
     let Some(api_key) = req
         .headers()
         .get("x-api-key")
@@ -35,6 +37,8 @@ pub async fn require_api_key(
     else {
         return Err("Tenant not found");
     };
+
+    println!("{:?}", tenant);
 
     req.extensions_mut().insert(tenant);
 
