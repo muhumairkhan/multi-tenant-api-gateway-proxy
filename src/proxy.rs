@@ -1,7 +1,7 @@
 use std::os::linux::raw::stat;
 
 use crate::{auth::Tenant, state::AppState};
-use axum::http::StatusCode;
+use axum::http::{HeaderValue, StatusCode};
 use axum::{
     Extension, Json,
     extract::{Path, Request, State},
@@ -23,11 +23,14 @@ pub async fn proxy_handler(
     Extension(tenant): Extension<Tenant>,
     req: Request,
 ) -> Result<Response, &'static str> {
-    
     // collect path and query
     // path for matching route from db
     let path = req.uri().path();
-    let query = req.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
+    let query = req
+        .uri()
+        .query()
+        .map(|q| format!("?{q}"))
+        .unwrap_or_default();
 
     // fetch upstream url from db based on matching path
     let Some(route) = sqlx::query_as::<_, Route>("SELECT id, path_prefix, upstream_url FROM routes WHERE starts_with($1::text, path_prefix) ORDER by length(path_prefix) DESC LIMIT 1")
@@ -36,12 +39,34 @@ pub async fn proxy_handler(
     .await
     .unwrap() else {
         return  Err("Upstream url not found/matched");        
-    };    
+    };
 
     // create target url to send request to
     let target = format!("{}{}{}", route.upstream_url, path, query);
 
-    println!("{:?}", target);
+    // extract headers,method, body from req for new upstream req
+    let method = req.method().clone();
+    let mut headers = req.headers().clone();
+    headers.remove("x-api-key");
+    headers.insert("x-tenant-id", HeaderValue::from(tenant.id));
+    headers.insert(
+        "x-tenant-name",
+        HeaderValue::from_str(&tenant.name).unwrap(),
+    );
+    let body = axum::body::to_bytes(req.into_body(), 10 * 1024 * 1024)
+        .await
+        .unwrap();
+
+    let upstream = state
+        .http
+        .request(method, target)
+        .headers(headers)
+        .body(body)
+        .send()
+        .await
+        .unwrap();
+
+    println!("{:?}", upstream);
 
     Ok((StatusCode::OK, Json(route)).into_response())
 }
