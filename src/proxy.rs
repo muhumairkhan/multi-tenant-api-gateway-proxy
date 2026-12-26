@@ -1,6 +1,5 @@
-use std::os::linux::raw::stat;
-
 use crate::{auth::Tenant, state::AppState};
+use axum::body::Body;
 use axum::http::{HeaderValue, StatusCode};
 use axum::{
     Extension, Json,
@@ -57,6 +56,7 @@ pub async fn proxy_handler(
         .await
         .unwrap();
 
+    // send req to upstram url
     let upstream = state
         .http
         .request(method, target)
@@ -66,7 +66,12 @@ pub async fn proxy_handler(
         .await
         .unwrap();
 
-    println!("{:?}", upstream);
+    // return upstream status and headers back to client
+    let status = upstream.status();
+    let headers = upstream.headers().clone();
+    let mut response = Response::new(Body::from_stream(upstream.bytes_stream()));
+    *response.headers_mut() = headers;
+    *response.status_mut() = status;
 
-    Ok((StatusCode::OK, Json(route)).into_response())
+    Ok(response)
 }

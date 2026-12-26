@@ -2,6 +2,7 @@
 name = "api-proxy"
 version = "0.1.0"
 edition = "2024"
+default-run = "api-proxy"
 
 [dependencies]
 axum = "0.8"

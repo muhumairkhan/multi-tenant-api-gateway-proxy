@@ -38,8 +38,6 @@ pub async fn require_api_key(
         return Err("Tenant not found");
     };
 
-    println!("{:?}", tenant);
-
     req.extensions_mut().insert(tenant);
 
     Ok(next.run(req).await)
