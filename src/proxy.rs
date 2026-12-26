@@ -23,21 +23,25 @@ pub async fn proxy_handler(
     Extension(tenant): Extension<Tenant>,
     req: Request,
 ) -> Result<Response, &'static str> {
+    
+    // collect path and query
+    // path for matching route from db
     let path = req.uri().path();
-    let query = req.uri().query();
+    let query = req.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
 
-    dbg!(path);
-    dbg!(query);
-
+    // fetch upstream url from db based on matching path
     let Some(route) = sqlx::query_as::<_, Route>("SELECT id, path_prefix, upstream_url FROM routes WHERE starts_with($1::text, path_prefix) ORDER by length(path_prefix) DESC LIMIT 1")
     .bind(&path)
     .fetch_optional(&state.db)
     .await
     .unwrap() else {
         return  Err("Upstream url not found/matched");        
-    };
+    };    
 
-    println!("{:?}", route);
+    // create target url to send request to
+    let target = format!("{}{}{}", route.upstream_url, path, query);
+
+    println!("{:?}", target);
 
     Ok((StatusCode::OK, Json(route)).into_response())
 }
